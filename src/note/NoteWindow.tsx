@@ -1,4 +1,5 @@
 import {
+  Fragment,
   useCallback,
   useEffect,
   useMemo,
@@ -8,6 +9,7 @@ import {
   type MouseEvent,
   type ReactNode,
 } from "react";
+import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import {
   currentMonitor,
@@ -19,7 +21,19 @@ import {
 import {
   COLORS,
   EMOJIS,
+  IMAGE_EXT,
+  addImage,
+  addImageFile,
+  dropImage,
   firstEmoji,
+  imageUrl,
+  insertImage,
+  joinBody,
+  localPos,
+  plain,
+  removeImage,
+  splitBody,
+  withTokens,
   deleteNote,
   getNote,
   newNote,
@@ -82,7 +96,7 @@ function inline(text: string, fired: number[]): ReactNode {
   );
 }
 
-function renderMirror(text: string, fired: number[]): ReactNode[] {
+function renderMirror(text: string, fired: number[], top: boolean): ReactNode[] {
   const lines = text.split("\n");
   const out = lines.map((line, i) => {
     let node: ReactNode;
@@ -102,7 +116,7 @@ function renderMirror(text: string, fired: number[]): ReactNode[] {
           <span className="result">{eq[2]}</span>
         </>
       );
-    } else if (i === 0 && line.trim()) {
+    } else if (top && i === 0 && line.trim()) {
       node = <span className="first">{inline(line, fired)}</span>;
     } else {
       node = inline(line, fired);
@@ -114,7 +128,7 @@ function renderMirror(text: string, fired: number[]): ReactNode[] {
       </span>
     );
   });
-  if (text.endsWith("\n")) out.push(<span key="tail"> </span>);
+  if (!text || text.endsWith("\n")) out.push(<span key="tail"> </span>);
   return out;
 }
 
@@ -131,11 +145,41 @@ const BellIcon = icon(<path d="M4 11V7a4 4 0 0 1 8 0v4l1 1.5H3zM6.5 14h3" />, 12
 
 type Panel = "none" | "colors" | "tasks" | "trash";
 
+function Shot({ name, className }: { name: string; className?: string }) {
+  const [src, setSrc] = useState("");
+  useEffect(() => {
+    let on = true;
+    imageUrl(name).then(
+      (u) => on && setSrc(u),
+      () => {},
+    );
+    return () => {
+      on = false;
+    };
+  }, [name]);
+  return src ? <img className={className} src={src} alt="" draggable={false} /> : <span className={className} />;
+}
+
+async function copyImage(name: string) {
+  const blob = await (await fetch(await imageUrl(name))).blob();
+  const png = name.endsWith(".png") ? new Blob([blob], { type: "image/png" }) : await toPng(blob);
+  await navigator.clipboard.write([new ClipboardItem({ "image/png": png })]);
+}
+
+async function toPng(blob: Blob): Promise<Blob> {
+  const bmp = await createImageBitmap(blob);
+  const c = document.createElement("canvas");
+  c.width = bmp.width;
+  c.height = bmp.height;
+  c.getContext("2d")?.drawImage(bmp, 0, 0);
+  return new Promise((ok, fail) => c.toBlob((b) => (b ? ok(b) : fail(new Error("copy failed"))), "image/png"));
+}
+
 export default function NoteWindow({ id }: { id: string }) {
   const [note, setNote] = useState<Note | null>(null);
   const noteRef = useRef<Note | null>(null);
-  const taRef = useRef<HTMLTextAreaElement>(null);
-  const mirrorRef = useRef<HTMLDivElement>(null);
+  const segRefs = useRef<(HTMLTextAreaElement | null)[]>([]);
+  const posRef = useRef<number | null>(null);
   const caretRef = useRef<number | null>(null);
   const suppressUntil = useRef(0);
   const saveTimer = useRef<number | undefined>(undefined);
@@ -143,6 +187,10 @@ export default function NoteWindow({ id }: { id: string }) {
   const [panel, setPanel] = useState<Panel>("none");
   const [copied, setCopied] = useState(false);
   const [ping, setPing] = useState(false);
+  const [dropping, setDropping] = useState(false);
+  const [viewing, setViewing] = useState<string | null>(null);
+  const [sure, setSure] = useState(false);
+  const [shotMsg, setShotMsg] = useState("");
   const [, tick] = useState(0);
 
   const suppress = () => {
@@ -166,17 +214,110 @@ export default function NoteWindow({ id }: { id: string }) {
     }
   }, []);
 
+  const flash = (msg: string) => {
+    setShotMsg(msg);
+    window.setTimeout(() => setShotMsg(""), 2500);
+  };
+
+  const withImages = async (f: () => Promise<Note>) => {
+    try {
+      const n = await f();
+      const cur = noteRef.current;
+      if (!cur) return;
+      const next = { ...cur, images: n.images };
+      noteRef.current = next;
+      setNote(next);
+    } catch (err) {
+      flash(String(err));
+    }
+  };
+
+  const insertShot = async (f: () => Promise<Note>) => {
+    try {
+      const n = await f();
+      const cur = noteRef.current;
+      if (!cur) return;
+      const name = n.images.find((x) => !cur.images.includes(x));
+      if (!name) return;
+      const r = insertImage(cur.body, cur.images, posRef.current ?? cur.body.length, name);
+      caretRef.current = r.pos;
+      commit({ images: n.images, body: r.text, reminders: reminderTimes(r.text) });
+    } catch (err) {
+      flash(String(err));
+    }
+  };
+
+  const dropShot = (name: string) => {
+    const cur = noteRef.current;
+    if (!cur) return;
+    const text = dropImage(cur.body, cur.images, name);
+    commit({ body: text, reminders: reminderTimes(text) });
+    void withImages(() => removeImage(id, name));
+  };
+
+  const at = (p: number) => {
+    posRef.current = p;
+    setCaret(p);
+  };
+
+  const focusAt = (p: number) => {
+    const n = noteRef.current;
+    if (!n) return;
+    const [i, local] = localPos(splitBody(n.body, n.images), p);
+    const ta = segRefs.current[i];
+    if (!ta) return;
+    ta.focus();
+    ta.setSelectionRange(local, local);
+    at(p);
+  };
+
+  const focusEditor = () => segRefs.current[0]?.focus();
+
+  useEffect(() => {
+    const un = getCurrentWebview().onDragDropEvent(async (e) => {
+      const p = e.payload;
+      if (p.type === "enter") setDropping(p.paths.some((x) => IMAGE_EXT.test(x)));
+      else if (p.type === "leave") setDropping(false);
+      else if (p.type === "drop") {
+        setDropping(false);
+        const paths = p.paths.filter((x) => IMAGE_EXT.test(x));
+        if (!paths.length && p.paths.length) flash("Only images can be dropped here");
+        for (const path of paths) await insertShot(() => addImageFile(id, path));
+      }
+    });
+    const onPaste = async (e: ClipboardEvent) => {
+      const files = [...(e.clipboardData?.files ?? [])].filter((f) => f.type.startsWith("image/"));
+      if (!files.length || e.clipboardData?.getData("text/plain")) return;
+      e.preventDefault();
+      for (const f of files) {
+        const b = new Uint8Array(await f.arrayBuffer());
+        await insertShot(() => addImage(id, b));
+      }
+    };
+    window.addEventListener("paste", onPaste);
+    return () => {
+      void un.then((f) => f());
+      window.removeEventListener("paste", onPaste);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id]);
+
+  const closeViewer = () => {
+    setViewing(null);
+    setSure(false);
+  };
+
   const setBody = (text: string, pos?: number) => {
     if (pos !== undefined) caretRef.current = pos;
     commit({ body: text, reminders: reminderTimes(text) }, false);
   };
 
   useEffect(() => {
-    if (caretRef.current === null || !taRef.current) return;
+    if (caretRef.current === null) return;
     const p = caretRef.current;
     caretRef.current = null;
-    taRef.current.setSelectionRange(p, p);
-    setCaret(p);
+    focusAt(p);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [note?.body]);
 
   useEffect(() => {
@@ -213,8 +354,9 @@ export default function NoteWindow({ id }: { id: string }) {
   useEffect(() => {
     let alive = true;
     (async () => {
-      const n = await getNote(id);
+      const got = await getNote(id);
       if (!alive) return;
+      const n = { ...got, body: withTokens(got.body, got.images) };
       noteRef.current = n;
       setNote(n);
       const mon = await currentMonitor();
@@ -231,7 +373,7 @@ export default function NoteWindow({ id }: { id: string }) {
       await win.show();
       if (!n.body) {
         await win.setFocus();
-        window.setTimeout(() => taRef.current?.focus(), 50);
+        window.setTimeout(focusEditor, 50);
       }
     })();
     return () => {
@@ -290,7 +432,7 @@ export default function NoteWindow({ id }: { id: string }) {
     await applyOpen(n, x, y);
     commit({ docked: null, x, y });
     await win.setFocus();
-    window.setTimeout(() => taRef.current?.focus(), 30);
+    window.setTimeout(focusEditor, 30);
   };
 
   const setRolled = async (rolled: boolean) => {
@@ -333,7 +475,7 @@ export default function NoteWindow({ id }: { id: string }) {
       if (noteRef.current?.rolled) await setRolled(false);
       setPing(true);
       window.setTimeout(() => setPing(false), 1600);
-      taRef.current?.focus();
+      focusEditor();
     });
     return () => {
       void unMove.then((f) => f());
@@ -365,15 +507,32 @@ export default function NoteWindow({ id }: { id: string }) {
   const askDelete = () => {
     const n = noteRef.current;
     if (!n) return;
-    if (!n.body.trim()) void deleteNote(id);
+    if (!n.body.trim() && !n.images.length) void deleteNote(id);
     else setPanel("trash");
   };
 
-  const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
+  const parts = useMemo(() => splitBody(note?.body ?? "", note?.images ?? []), [note?.body, note?.images]);
+  const last = parts.texts.length - 1;
+  const g = (i: number, local: number) => parts.starts[i] + local;
+
+  const onKeyDown = (i: number) => (e: KeyboardEvent<HTMLTextAreaElement>) => {
     const ta = e.currentTarget;
-    const text = ta.value;
-    const pos = ta.selectionStart;
+    const text = noteRef.current?.body ?? "";
+    const pos = g(i, ta.selectionStart);
     const ctrl = e.ctrlKey || e.metaKey;
+    const plainKey = !e.shiftKey && !ctrl && !e.altKey && ta.selectionStart === ta.selectionEnd;
+    const head = ta.selectionStart === 0;
+    const tail = ta.selectionEnd === ta.value.length;
+    if (plainKey && i > 0 && ((e.key === "ArrowUp" && !ta.value.slice(0, ta.selectionStart).includes("\n")) || (e.key === "ArrowLeft" && head))) {
+      e.preventDefault();
+      focusAt(g(i - 1, parts.texts[i - 1].length));
+      return;
+    }
+    if (plainKey && i < last && ((e.key === "ArrowDown" && !ta.value.slice(ta.selectionEnd).includes("\n")) || (e.key === "ArrowRight" && tail))) {
+      e.preventDefault();
+      focusAt(parts.starts[i + 1]);
+      return;
+    }
     if (ctrl && e.key === "Enter") {
       e.preventDefault();
       const r = toggleLine(text, pos);
@@ -416,16 +575,20 @@ export default function NoteWindow({ id }: { id: string }) {
       if (rem) setBody(replaceLine(text, start, end, rem.text), start + rem.text.length);
       return;
     }
-    if (e.key === "Escape") setPanel("none");
+    if (e.key === "Escape") {
+      setPanel("none");
+      closeViewer();
+    }
   };
 
-  const onClick = (e: MouseEvent<HTMLTextAreaElement>) => {
+  const onClick = (i: number) => (e: MouseEvent<HTMLTextAreaElement>) => {
     const ta = e.currentTarget;
+    const p = g(i, ta.selectionStart);
     setPanel("none");
-    setCaret(ta.selectionStart);
+    at(p);
     if (ta.selectionStart !== ta.selectionEnd) return;
-    const t = toggleAt(ta.value, ta.selectionStart);
-    if (t) setBody(t, ta.selectionStart);
+    const t = toggleAt(noteRef.current?.body ?? "", p);
+    if (t) setBody(t, p);
   };
 
   const list = useMemo(() => items(note?.body ?? ""), [note?.body]);
@@ -445,7 +608,6 @@ export default function NoteWindow({ id }: { id: string }) {
   const applyPending = () => {
     if (!note || !current || !pending) return;
     setBody(replaceLine(note.body, current.start, current.end, pending.text), current.start + pending.text.length);
-    taRef.current?.focus();
   };
 
   if (!note) return null;
@@ -473,8 +635,10 @@ export default function NoteWindow({ id }: { id: string }) {
             <span className="tab-count">
               {done}/{list.length}
             </span>
-          ) : note.body.trim() ? (
+          ) : plain(note.body).trim() ? (
             <span className={`tab-words${title.split(/\s+/).some((w) => w.length > 7) ? " tight" : ""}`}>{title}</span>
+          ) : note.images.length ? (
+            <Shot name={note.images[0]} className="tab-thumb" />
           ) : (
             <span className="tab-initial">+</span>
           )}
@@ -566,25 +730,38 @@ export default function NoteWindow({ id }: { id: string }) {
         </div>
       )}
       <div className="editor">
-        <div className="mirror" ref={mirrorRef} aria-hidden="true">
-          {renderMirror(note.body, note.fired)}
-        </div>
-        <textarea
-          ref={taRef}
-          value={note.body}
-          onChange={(e) => {
-            setCaret(e.target.selectionStart);
-            setBody(e.target.value);
-          }}
-          onKeyDown={onKeyDown}
-          onKeyUp={(e) => setCaret(e.currentTarget.selectionStart)}
-          onClick={onClick}
-          onScroll={(e) => {
-            if (mirrorRef.current) mirrorRef.current.scrollTop = e.currentTarget.scrollTop;
-          }}
-          placeholder="Write something…"
-          spellCheck={false}
-        />
+        {parts.texts.map((t, i) => (
+          <Fragment key={i}>
+            {i > 0 && (
+              <button className="pic" onClick={() => setViewing(parts.names[i - 1])} title="View image">
+                <Shot name={parts.names[i - 1]} />
+              </button>
+            )}
+            <div className="seg">
+              <div className="mirror" aria-hidden="true">
+                {renderMirror(t, note.fired, i === 0)}
+              </div>
+              <textarea
+                ref={(el) => {
+                  segRefs.current[i] = el;
+                }}
+                value={t}
+                onChange={(e) => {
+                  const texts = [...parts.texts];
+                  texts[i] = e.target.value;
+                  at(g(i, e.target.selectionStart));
+                  setBody(joinBody(texts, parts.names));
+                }}
+                onKeyDown={onKeyDown(i)}
+                onKeyUp={(e) => at(g(i, e.currentTarget.selectionStart))}
+                onFocus={(e) => at(g(i, e.currentTarget.selectionStart))}
+                onClick={onClick(i)}
+                placeholder={last === 0 ? "Write something, or paste a screenshot…" : undefined}
+                spellCheck={false}
+              />
+            </div>
+          </Fragment>
+        ))}
       </div>
       <div className="foot">
         {list.length > 0 && (
@@ -605,8 +782,13 @@ export default function NoteWindow({ id }: { id: string }) {
             <span>{relative(next)}</span>
           </span>
         )}
-        {list.length === 0 && next === null && !pending && live === null && (
-          <span className="hint">Tip: type 12*3= or lunch @fri 1pm, then press Tab</span>
+        {shotMsg ? (
+          <span className="hint">{shotMsg}</span>
+        ) : (
+          list.length === 0 &&
+          next === null &&
+          !pending &&
+          live === null && <span className="hint">Tip: type 12*3= or lunch @fri 1pm, then press Tab</span>
         )}
         <span className="spacer" />
         {pending ? (
@@ -643,6 +825,47 @@ export default function NoteWindow({ id }: { id: string }) {
           )}
         </div>
       )}
+      {viewing && (
+        <div className="viewer">
+          <button className="viewer-img" onClick={closeViewer} title="Close (Esc)">
+            <Shot name={viewing} />
+          </button>
+          <div className="viewer-bar">
+            <button className="chip" onClick={closeViewer}>
+              Back
+            </button>
+            <span className="spacer" />
+            <button
+              className="chip"
+              onClick={() =>
+                void copyImage(viewing).then(
+                  () => flash("Image copied"),
+                  () => flash("Could not copy the image"),
+                )
+              }
+            >
+              Copy
+            </button>
+            {sure ? (
+              <button
+                className="chip danger"
+                onClick={() => {
+                  const name = viewing;
+                  closeViewer();
+                  dropShot(name);
+                }}
+              >
+                Remove for good
+              </button>
+            ) : (
+              <button className="chip" onClick={() => setSure(true)}>
+                Remove
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+      {dropping && <div className="drop">Drop to add</div>}
     </div>
   );
 }

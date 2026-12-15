@@ -289,13 +289,22 @@ button {
   position: relative;
   flex: 1;
   min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.seg {
+  position: relative;
+  flex: none;
+}
+.seg:last-child {
+  flex: 1 0 auto;
 }
 .editor textarea,
 .mirror {
-  position: absolute;
-  inset: 0;
   margin: 0;
-  padding: 10px 14px 8px;
+  padding: 2px 14px;
   border: 0;
   font: inherit;
   line-height: inherit;
@@ -306,15 +315,24 @@ button {
   background: transparent;
   tab-size: 4;
 }
+.seg:first-child textarea,
+.seg:first-child .mirror {
+  padding-top: 10px;
+}
+.seg:last-child textarea,
+.seg:last-child .mirror {
+  padding-bottom: 8px;
+}
 .editor textarea {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   resize: none;
   outline: none;
   color: transparent;
   caret-color: var(--text);
-  overflow-y: auto;
-  scrollbar-width: none;
+  overflow: hidden;
 }
 .editor textarea::placeholder {
   color: color-mix(in srgb, var(--text) 38%, transparent);
@@ -324,7 +342,7 @@ button {
   color: transparent;
 }
 .mirror {
-  overflow: hidden;
+  position: relative;
   pointer-events: none;
   color: var(--text);
 }
@@ -470,7 +488,90 @@ button.chip:hover,
   background: color-mix(in srgb, var(--text) 13%, transparent);
 }
 
+.pic {
+  flex: none;
+  align-self: flex-start;
+  max-width: calc(100% - 28px);
+  margin: 4px 14px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--text) 10%, transparent);
+  cursor: zoom-in;
+}
+.pic img {
+  display: block;
+  max-width: 100%;
+  max-height: 220px;
+  object-fit: contain;
+}
+.pic span {
+  display: block;
+  width: 120px;
+  height: 64px;
+}
+.viewer {
+  position: absolute;
+  inset: 34px 0 0;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  animation: pop 0.12s ease-out;
+}
+.viewer-img {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  padding: 8px;
+  border: 0;
+  background: transparent;
+  cursor: zoom-out;
+}
+.viewer-img img {
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: 6px;
+  object-fit: contain;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+}
+.viewer-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 8px 4px;
+  flex: none;
+}
+.chip.danger {
+  background: #d9483b;
+  color: #fff;
+}
+.drop {
+  position: absolute;
+  inset: 6px;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  border: 2px dashed var(--accent);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--bg) 85%, transparent);
+  color: var(--accent);
+  font-weight: 700;
+  pointer-events: none;
+}
+.tab-thumb {
+  width: 36px;
+  height: 30px;
+  border-radius: 5px;
+  object-fit: cover;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--text) 15%, transparent);
+}
 .rolled .editor,
+.rolled .viewer,
 .rolled .foot,
 .rolled .confirm {
   display: none;

@@ -6,7 +6,7 @@ use std::sync::Mutex;
 use std::time::{SystemTime, UNIX_EPOCH};
 use tauri::{AppHandle, Emitter, Manager};
 
-use crate::windows;
+use crate::{images, windows};
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]
@@ -20,6 +20,8 @@ pub struct Note {
     pub theme: String,
     #[serde(default)]
     pub emoji: String,
+    #[serde(default)]
+    pub images: Vec<String>,
     pub x: i32,
     pub y: i32,
     pub w: u32,
@@ -64,6 +66,7 @@ pub fn title(note: &Note) -> String {
     let line = note
         .body
         .lines()
+        .filter(|l| !l.starts_with("![](tabby:"))
         .map(|l| l.trim_start_matches("[ ] ").trim_start_matches("[x] ").trim())
         .find(|l| !l.is_empty())
         .unwrap_or("Untitled note");
@@ -151,6 +154,7 @@ pub fn create(app: &AppHandle, body: &str, x: i32, y: i32, w: u32, h: u32) -> Re
         color: default_color(),
         theme: default_theme(),
         emoji: String::new(),
+        images: Vec::new(),
         x,
         y,
         w,
@@ -176,7 +180,9 @@ fn remove(app: &AppHandle, id: &str) -> Result<(), String> {
     if path.exists() {
         fs::remove_file(path).map_err(|e| e.to_string())?;
     }
-    map.remove(id);
+    if let Some(note) = map.remove(id) {
+        images::delete_files(app, &note.images);
+    }
     Ok(())
 }
 
@@ -208,8 +214,10 @@ pub fn save_note(app: AppHandle, note: Note) -> Result<(), String> {
     update(&app, &id, move |old| {
         let fired = std::mem::take(&mut old.fired);
         let deleted_at = old.deleted_at;
+        let images = std::mem::take(&mut old.images);
         *old = note;
         old.fired = fired;
+        old.images = images;
         old.deleted_at = deleted_at;
         old.updated_at = now();
     })
@@ -219,7 +227,7 @@ pub fn save_note(app: AppHandle, note: Note) -> Result<(), String> {
 #[tauri::command]
 pub async fn delete_note(app: AppHandle, id: String) -> Result<(), String> {
     let note = get(&app, &id).ok_or("note not found")?;
-    if note.body.trim().is_empty() {
+    if note.body.trim().is_empty() && note.images.is_empty() {
         windows::close(&app, &id);
         remove(&app, &id)?;
         let _ = app.emit("notes-changed", ());

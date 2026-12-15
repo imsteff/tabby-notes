@@ -11,6 +11,7 @@ import {
   purgeNote,
   restoreNote,
   setAutostart,
+  plain,
   titleOf,
   type Note,
 } from "../lib/notes";
@@ -32,7 +33,7 @@ const SHORTCUTS: [string, string][] = [
 ];
 
 function preview(body: string): string {
-  const lines = body.split("\n");
+  const lines = plain(body).split("\n");
   const first = lines.findIndex((l) => l.replace(/^\[[ x]\] /, "").trim());
   return lines
     .slice(first + 1)
@@ -111,7 +112,7 @@ export default function Hub() {
   const shown = useMemo(() => {
     const src = view === "trash" ? trash : live;
     const s = q.trim().toLowerCase();
-    return s ? src.filter((n) => n.body.toLowerCase().includes(s)) : src;
+    return s ? src.filter((n) => plain(n.body).toLowerCase().includes(s)) : src;
   }, [view, live, trash, q]);
   const upcoming = useMemo(
     () =>
@@ -228,6 +229,7 @@ export default function Hub() {
                       </span>
                     )}
                     {next !== null && <span>◷ {relative(next)}</span>}
+                    {n.images.length > 0 && <span>▣ {n.images.length === 1 ? "1 image" : `${n.images.length} images`}</span>}
                     {n.docked && <span>Docked</span>}
                     {n.alwaysOnTop && <span>On top</span>}
                   </span>

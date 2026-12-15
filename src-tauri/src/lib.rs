@@ -1,3 +1,4 @@
+mod images;
 mod notes;
 mod reminders;
 mod tray;
@@ -53,6 +54,10 @@ pub fn run() {
             notes::restore_note,
             notes::purge_note,
             notes::empty_trash,
+            images::add_image,
+            images::add_image_file,
+            images::read_image,
+            images::remove_image,
             windows::new_note,
             windows::focus_note,
             tray::get_autostart,
