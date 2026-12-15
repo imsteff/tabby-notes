@@ -16,7 +16,17 @@ import {
   PhysicalSize,
   type Monitor,
 } from "@tauri-apps/api/window";
-import { COLORS, deleteNote, getNote, newNote, saveNote, type Note, type Side } from "../lib/notes";
+import {
+  COLORS,
+  deleteNote,
+  getNote,
+  newNote,
+  nextReminder,
+  saveNote,
+  titleOf,
+  type Note,
+  type Side,
+} from "../lib/notes";
 import {
   clearDone,
   items,
@@ -28,13 +38,14 @@ import {
   toggleLine,
 } from "../lib/checklist";
 import { format, liveResult, solveLine } from "../lib/math";
+import { findReminder, relative, reminderTimes, splitStamps } from "../lib/when";
 
 const TAB_W = 52;
 const TAB_H = 60;
-const ROLL_H = 36;
+const ROLL_H = 34;
 const SNAP = 6;
-const MIN_W = 200;
-const MIN_H = 140;
+const MIN_W = 220;
+const MIN_H = 160;
 
 const win = getCurrentWebviewWindow();
 
@@ -54,28 +65,45 @@ function bounds(mon: Monitor) {
 const MARK = /^\[( |x)\] /;
 const EQ = /^(.*?\S\s*=\s*)(\S.*)$/;
 
-function renderMirror(text: string): ReactNode[] {
+function inline(text: string, fired: number[]): ReactNode {
+  const parts = splitStamps(text);
+  if (parts.length === 1 && parts[0].at === undefined) return text;
+  const now = Date.now();
+  return parts.map((p, i) =>
+    p.at === undefined ? (
+      p.text
+    ) : (
+      <span key={i} className={`when${p.at <= now || fired.includes(p.at) ? " past" : ""}`}>
+        {p.text}
+      </span>
+    ),
+  );
+}
+
+function renderMirror(text: string, fired: number[]): ReactNode[] {
   const lines = text.split("\n");
   const out = lines.map((line, i) => {
-    let node: ReactNode = line;
+    let node: ReactNode;
     const m = MARK.exec(line);
+    const eq = m ? null : EQ.exec(line);
     if (m) {
       node = (
         <>
-          <span className="mark">{line.slice(0, 3)}</span>{" "}
-          <span className={m[1] === "x" ? "done" : undefined}>{line.slice(4)}</span>
+          <span className={`box${m[1] === "x" ? " on" : ""}`}>{line.slice(0, 3)}</span>{" "}
+          <span className={m[1] === "x" ? "done" : undefined}>{inline(line.slice(4), fired)}</span>
         </>
       );
+    } else if (eq && liveResult(eq[1]) !== null) {
+      node = (
+        <>
+          {eq[1]}
+          <span className="result">{eq[2]}</span>
+        </>
+      );
+    } else if (i === 0 && line.trim()) {
+      node = <span className="first">{inline(line, fired)}</span>;
     } else {
-      const eq = EQ.exec(line);
-      if (eq && liveResult(eq[1]) !== null) {
-        node = (
-          <>
-            {eq[1]}
-            <span className="result">{eq[2]}</span>
-          </>
-        );
-      }
+      node = inline(line, fired);
     }
     return (
       <span key={i}>
@@ -88,31 +116,18 @@ function renderMirror(text: string): ReactNode[] {
   return out;
 }
 
-const PinIcon = (
-  <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
-    <path
-      d="M9.5 1.5 14.5 6.5 12.5 7.5 11 9 11.5 13.5 10.5 14.5 7 11 3.5 14.5 2.5 13.5 5 10 1.5 6.5 2.5 5.5 7 6 8.5 4.5Z"
-      fill="currentColor"
-    />
+const icon = (d: ReactNode, size = 14) => (
+  <svg viewBox="0 0 16 16" width={size} height={size} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+    {d}
   </svg>
 );
-const PlusIcon = (
-  <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
-    <path d="M8 2v12M2 8h12" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-  </svg>
-);
-const XIcon = (
-  <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
-    <path d="M3.5 3.5l9 9M12.5 3.5l-9 9" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-  </svg>
-);
-const CheckIcon = (
-  <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
-    <path d="M2.5 8.5l3.5 3.5 7.5-8" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-  </svg>
-);
+const PinIcon = icon(<path d="M9.5 2.5l4 4-2 1-2.5 2.5.5 3-1 1-6-6 1-1 3 .5L9 5z M5.5 10.5 2.5 13.5" />);
+const PlusIcon = icon(<path d="M8 3v10M3 8h10" />);
+const XIcon = icon(<path d="M4 4l8 8M12 4l-8 8" />);
+const CheckIcon = icon(<path d="M3 8.5l3 3 7-7" />, 12);
+const BellIcon = icon(<path d="M4 11V7a4 4 0 0 1 8 0v4l1 1.5H3zM6.5 14h3" />, 12);
 
-type Panel = "none" | "colors" | "tasks";
+type Panel = "none" | "colors" | "tasks" | "trash";
 
 export default function NoteWindow({ id }: { id: string }) {
   const [note, setNote] = useState<Note | null>(null);
@@ -125,6 +140,8 @@ export default function NoteWindow({ id }: { id: string }) {
   const [caret, setCaret] = useState(0);
   const [panel, setPanel] = useState<Panel>("none");
   const [copied, setCopied] = useState(false);
+  const [ping, setPing] = useState(false);
+  const [, tick] = useState(0);
 
   const suppress = () => {
     suppressUntil.current = Date.now() + 600;
@@ -149,7 +166,7 @@ export default function NoteWindow({ id }: { id: string }) {
 
   const setBody = (text: string, pos?: number) => {
     if (pos !== undefined) caretRef.current = pos;
-    commit({ body: text }, false);
+    commit({ body: text, reminders: reminderTimes(text) }, false);
   };
 
   useEffect(() => {
@@ -159,6 +176,11 @@ export default function NoteWindow({ id }: { id: string }) {
     taRef.current.setSelectionRange(p, p);
     setCaret(p);
   }, [note?.body]);
+
+  useEffect(() => {
+    const t = window.setInterval(() => tick((n) => n + 1), 30000);
+    return () => window.clearInterval(t);
+  }, []);
 
   const applyOpen = async (n: Note, x: number, y: number) => {
     suppress();
@@ -175,11 +197,13 @@ export default function NoteWindow({ id }: { id: string }) {
     const tw = Math.round(TAB_W * b.scale);
     const th = Math.round(TAB_H * b.scale);
     const yy = clamp(y, b.top, b.bottom - th);
-    const x = side === "left" ? b.left : b.right - tw;
     suppress();
     await win.setMinSize(null);
     await win.setResizable(false);
     await win.setSize(new PhysicalSize(tw, th));
+    const [outer, inner] = await Promise.all([win.outerSize(), win.innerSize()]);
+    const frame = Math.round((outer.width - inner.width) / 2);
+    const x = side === "left" ? b.left - frame : b.right - tw - frame;
     await win.setPosition(new PhysicalPosition(x, yy));
     return yy;
   };
@@ -248,33 +272,6 @@ export default function NoteWindow({ id }: { id: string }) {
     }
   };
 
-  useEffect(() => {
-    let moveTimer: number | undefined;
-    let sizeTimer: number | undefined;
-    const unMove = win.onMoved(() => {
-      if (suppressed()) return;
-      window.clearTimeout(moveTimer);
-      moveTimer = window.setTimeout(() => void settle(), 350);
-    });
-    const unSize = win.onResized(() => {
-      if (suppressed()) return;
-      const n = noteRef.current;
-      if (!n || n.docked || n.rolled) return;
-      window.clearTimeout(sizeTimer);
-      sizeTimer = window.setTimeout(async () => {
-        const [s, p] = await Promise.all([win.outerSize(), win.outerPosition()]);
-        commit({ w: s.width, h: s.height, x: p.x, y: p.y });
-      }, 350);
-    });
-    return () => {
-      void unMove.then((f) => f());
-      void unSize.then((f) => f());
-      window.clearTimeout(moveTimer);
-      window.clearTimeout(sizeTimer);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [commit]);
-
   const undock = async () => {
     const n = noteRef.current;
     if (!n?.docked) return;
@@ -291,12 +288,12 @@ export default function NoteWindow({ id }: { id: string }) {
     await applyOpen(n, x, y);
     commit({ docked: null, x, y });
     await win.setFocus();
+    window.setTimeout(() => taRef.current?.focus(), 30);
   };
 
-  const toggleRoll = async () => {
+  const setRolled = async (rolled: boolean) => {
     const n = noteRef.current;
-    if (!n || n.docked) return;
-    const rolled = !n.rolled;
+    if (!n || n.docked || n.rolled === rolled) return;
     suppress();
     if (rolled) {
       await win.setMinSize(null);
@@ -307,8 +304,44 @@ export default function NoteWindow({ id }: { id: string }) {
       await win.setSize(new PhysicalSize(n.w, n.h));
       await win.setMinSize(new LogicalSize(MIN_W, MIN_H));
     }
+    setPanel("none");
     commit({ rolled });
   };
+
+  useEffect(() => {
+    let moveTimer: number | undefined;
+    let sizeTimer: number | undefined;
+    const unMove = win.onMoved(() => {
+      if (suppressed()) return;
+      window.clearTimeout(moveTimer);
+      moveTimer = window.setTimeout(() => void settle(), 350);
+    });
+    const unSize = win.onResized(() => {
+      if (suppressed()) return;
+      const n = noteRef.current;
+      if (!n || n.docked || n.rolled) return;
+      window.clearTimeout(sizeTimer);
+      sizeTimer = window.setTimeout(async () => {
+        const [s, p] = await Promise.all([win.innerSize(), win.outerPosition()]);
+        commit({ w: s.width, h: s.height, x: p.x, y: p.y });
+      }, 350);
+    });
+    const unReveal = win.listen("reveal", async () => {
+      if (noteRef.current?.docked) await undock();
+      if (noteRef.current?.rolled) await setRolled(false);
+      setPing(true);
+      window.setTimeout(() => setPing(false), 1600);
+      taRef.current?.focus();
+    });
+    return () => {
+      void unMove.then((f) => f());
+      void unSize.then((f) => f());
+      void unReveal.then((f) => f());
+      window.clearTimeout(moveTimer);
+      window.clearTimeout(sizeTimer);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [commit]);
 
   const togglePin = async () => {
     const n = noteRef.current;
@@ -327,26 +360,45 @@ export default function NoteWindow({ id }: { id: string }) {
     await newNote(Math.round(n.x + n.w / 2 + 40 * s), Math.round(n.y + 58 * s));
   };
 
+  const askDelete = () => {
+    const n = noteRef.current;
+    if (!n) return;
+    if (!n.body.trim()) void deleteNote(id);
+    else setPanel("trash");
+  };
+
   const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     const ta = e.currentTarget;
     const text = ta.value;
     const pos = ta.selectionStart;
-    if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+    const ctrl = e.ctrlKey || e.metaKey;
+    if (ctrl && e.key === "Enter") {
       e.preventDefault();
       const r = toggleLine(text, pos);
       setBody(r.text, r.pos);
       return;
     }
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "n") {
+    if (ctrl && e.key.toLowerCase() === "n") {
       e.preventDefault();
       void addNote();
       return;
     }
     if (e.key === "Enter" && !e.shiftKey && ta.selectionStart === ta.selectionEnd) {
-      const r = onEnter(text, pos);
+      let t = text;
+      let p = pos;
+      const { start, end, line } = lineAt(t, p);
+      const rem = p === end ? findReminder(line) : null;
+      if (rem) {
+        t = replaceLine(t, start, end, rem.text);
+        p = start + rem.text.length;
+      }
+      const r = onEnter(t, p);
       if (r) {
         e.preventDefault();
         setBody(r.text, r.pos);
+      } else if (rem) {
+        e.preventDefault();
+        setBody(t.slice(0, p) + "\n" + t.slice(p), p + 1);
       }
       return;
     }
@@ -354,7 +406,12 @@ export default function NoteWindow({ id }: { id: string }) {
       e.preventDefault();
       const { start, end, line } = lineAt(text, pos);
       const solved = solveLine(line);
-      if (solved) setBody(replaceLine(text, start, end, solved), start + solved.length);
+      if (solved) {
+        setBody(replaceLine(text, start, end, solved), start + solved.length);
+        return;
+      }
+      const rem = findReminder(line);
+      if (rem) setBody(replaceLine(text, start, end, rem.text), start + rem.text.length);
       return;
     }
     if (e.key === "Escape") setPanel("none");
@@ -371,10 +428,10 @@ export default function NoteWindow({ id }: { id: string }) {
 
   const list = useMemo(() => items(note?.body ?? ""), [note?.body]);
   const done = list.filter((i) => i.done).length;
-  const live = useMemo(() => {
-    if (!note) return null;
-    return liveResult(lineAt(note.body, caret).line);
-  }, [note, caret]);
+  const current = note ? lineAt(note.body, caret) : null;
+  const live = current ? liveResult(current.line) : null;
+  const pending = current ? findReminder(current.line) : null;
+  const next = note ? nextReminder(note) : null;
 
   const copy = async () => {
     if (live === null) return;
@@ -383,10 +440,16 @@ export default function NoteWindow({ id }: { id: string }) {
     window.setTimeout(() => setCopied(false), 1200);
   };
 
+  const applyPending = () => {
+    if (!note || !current || !pending) return;
+    setBody(replaceLine(note.body, current.start, current.end, pending.text), current.start + pending.text.length);
+    taRef.current?.focus();
+  };
+
   if (!note) return null;
 
   if (note.docked) {
-    const initial = note.body.trim().charAt(0);
+    const initial = titleOf(note.body).charAt(0);
     return (
       <div className={`tab tab-${note.docked}`} data-color={note.color}>
         <div className="tab-grip" data-tauri-drag-region title="Drag to move">
@@ -394,22 +457,23 @@ export default function NoteWindow({ id }: { id: string }) {
           <i />
           <i />
         </div>
-        <button className="tab-face" onClick={undock} title="Open note">
+        <button className="tab-face" onClick={undock} title={titleOf(note.body)}>
           {list.length > 0 ? (
             <span className="tab-count">
               {done}/{list.length}
             </span>
           ) : (
-            <span className="tab-initial">{initial ? initial.toUpperCase() : "+"}</span>
+            <span className="tab-initial">{note.body.trim() ? initial.toUpperCase() : "+"}</span>
           )}
+          {next !== null && <span className="tab-bell">{BellIcon}</span>}
         </button>
       </div>
     );
   }
 
   return (
-    <div className={`note${note.rolled ? " rolled" : ""}`} data-color={note.color}>
-      <div className="bar" data-tauri-drag-region onDoubleClick={toggleRoll}>
+    <div className={`note${note.rolled ? " rolled" : ""}${ping ? " ping" : ""}`} data-color={note.color}>
+      <div className="bar" data-tauri-drag-region onDoubleClick={() => void setRolled(!note.rolled)}>
         <button
           className={`icon dot${panel === "colors" ? " on" : ""}`}
           onClick={() => setPanel(panel === "colors" ? "none" : "colors")}
@@ -417,23 +481,25 @@ export default function NoteWindow({ id }: { id: string }) {
           aria-label="Colour"
         />
         <button
-          className={`icon${note.alwaysOnTop ? " on" : ""}`}
+          className={`icon pin${note.alwaysOnTop ? " on" : ""}`}
           onClick={togglePin}
           title={note.alwaysOnTop ? "Unpin" : "Keep on top"}
           aria-label="Keep on top"
         >
           {PinIcon}
         </button>
-        <span className="spacer" data-tauri-drag-region />
+        <span className="title" data-tauri-drag-region>
+          {note.rolled ? titleOf(note.body) : ""}
+        </span>
         <button className="icon" onClick={addNote} title="New note (Ctrl+N)" aria-label="New note">
           {PlusIcon}
         </button>
-        <button className="icon" onClick={() => deleteNote(id)} title="Delete note" aria-label="Delete note">
+        <button className="icon" onClick={askDelete} title="Move to trash" aria-label="Move to trash">
           {XIcon}
         </button>
       </div>
       {panel === "colors" && (
-        <div className="colors">
+        <div className="pop colors">
           {COLORS.map((c) => (
             <button
               key={c}
@@ -449,48 +515,76 @@ export default function NoteWindow({ id }: { id: string }) {
           ))}
         </div>
       )}
+      {panel === "trash" && (
+        <div className="confirm">
+          <span>Move this note to the trash?</span>
+          <button onClick={() => setPanel("none")}>Keep</button>
+          <button className="danger" onClick={() => void deleteNote(id)}>
+            Trash
+          </button>
+        </div>
+      )}
       <div className="editor">
         <div className="mirror" ref={mirrorRef} aria-hidden="true">
-          {renderMirror(note.body)}
+          {renderMirror(note.body, note.fired)}
         </div>
         <textarea
           ref={taRef}
           value={note.body}
-          onChange={(e) => setBody(e.target.value)}
+          onChange={(e) => {
+            setCaret(e.target.selectionStart);
+            setBody(e.target.value);
+          }}
           onKeyDown={onKeyDown}
           onKeyUp={(e) => setCaret(e.currentTarget.selectionStart)}
           onClick={onClick}
           onScroll={(e) => {
             if (mirrorRef.current) mirrorRef.current.scrollTop = e.currentTarget.scrollTop;
           }}
-          placeholder="Type a note…"
+          placeholder="Write something…"
           spellCheck={false}
         />
       </div>
       <div className="foot">
-        {list.length > 0 ? (
+        {list.length > 0 && (
           <button
             className={`chip${panel === "tasks" ? " on" : ""}`}
             onClick={() => setPanel(panel === "tasks" ? "none" : "tasks")}
+            title="Checklist"
           >
             {CheckIcon}
             <span>
               {done}/{list.length}
             </span>
           </button>
-        ) : (
-          <span className="hint">Ctrl+Enter task · 12*3= Tab</span>
+        )}
+        {next !== null && !pending && (
+          <span className="chip soft" title="Next reminder">
+            {BellIcon}
+            <span>{relative(next)}</span>
+          </span>
+        )}
+        {list.length === 0 && next === null && !pending && live === null && (
+          <span className="hint">Tab solves 12*3= and sets @fri 3pm</span>
         )}
         <span className="spacer" />
-        {live !== null && (
-          <button className="chip result" onClick={copy} title="Copy result">
-            = {format(live)}
-            {copied ? " ✓" : ""}
+        {pending ? (
+          <button className="chip accent" onClick={applyPending} title="Set reminder (Tab)">
+            {BellIcon}
+            <span>{relative(pending.at.getTime())}</span>
+            <kbd>Tab</kbd>
           </button>
+        ) : (
+          live !== null && (
+            <button className="chip accent" onClick={copy} title="Copy result">
+              = {format(live)}
+              {copied ? " ✓" : ""}
+            </button>
+          )
         )}
       </div>
       {panel === "tasks" && (
-        <div className="tasks">
+        <div className="pop tasks">
           {list.map((it) => (
             <label key={it.start}>
               <input
@@ -503,7 +597,7 @@ export default function NoteWindow({ id }: { id: string }) {
           ))}
           {done > 0 && (
             <button className="clear" onClick={() => setBody(clearDone(note.body))}>
-              Clear done
+              Clear {done} done
             </button>
           )}
         </div>

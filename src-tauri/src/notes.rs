@@ -4,7 +4,7 @@ use std::fs;
 use std::path::PathBuf;
 use std::sync::Mutex;
 use std::time::{SystemTime, UNIX_EPOCH};
-use tauri::{AppHandle, Manager};
+use tauri::{AppHandle, Emitter, Manager};
 
 use crate::windows;
 
@@ -30,6 +30,10 @@ pub struct Note {
     pub always_on_top: bool,
     #[serde(default)]
     pub rolled: bool,
+    #[serde(default)]
+    pub reminders: Vec<i64>,
+    #[serde(default)]
+    pub fired: Vec<i64>,
     pub created_at: i64,
     pub updated_at: i64,
     #[serde(default)]
@@ -52,6 +56,16 @@ pub fn now() -> i64 {
         .duration_since(UNIX_EPOCH)
         .map(|d| d.as_millis() as i64)
         .unwrap_or(0)
+}
+
+pub fn title(note: &Note) -> String {
+    let line = note
+        .body
+        .lines()
+        .map(|l| l.trim_start_matches("[ ] ").trim_start_matches("[x] ").trim())
+        .find(|l| !l.is_empty())
+        .unwrap_or("Untitled note");
+    line.chars().take(80).collect()
 }
 
 fn dir(app: &AppHandle) -> tauri::Result<PathBuf> {
@@ -86,13 +100,28 @@ fn write(app: &AppHandle, note: &Note) -> tauri::Result<()> {
 }
 
 pub fn put(app: &AppHandle, note: Note) -> Result<(), String> {
-    write(app, &note).map_err(|e| e.to_string())?;
-    app.state::<Store>()
-        .0
-        .lock()
-        .unwrap()
-        .insert(note.id.clone(), note);
+    {
+        let store = app.state::<Store>();
+        let mut map = store.0.lock().unwrap();
+        write(app, &note).map_err(|e| e.to_string())?;
+        map.insert(note.id.clone(), note);
+    }
+    let _ = app.emit("notes-changed", ());
     Ok(())
+}
+
+pub fn update(app: &AppHandle, id: &str, f: impl FnOnce(&mut Note)) -> Result<Note, String> {
+    let note = {
+        let store = app.state::<Store>();
+        let mut map = store.0.lock().unwrap();
+        let mut note = map.get(id).cloned().ok_or("note not found")?;
+        f(&mut note);
+        write(app, &note).map_err(|e| e.to_string())?;
+        map.insert(note.id.clone(), note.clone());
+        note
+    };
+    let _ = app.emit("notes-changed", ());
+    Ok(note)
 }
 
 pub fn get(app: &AppHandle, id: &str) -> Option<Note> {
@@ -127,12 +156,25 @@ pub fn create(app: &AppHandle, body: &str, x: i32, y: i32, w: u32, h: u32) -> Re
         dock_y: y,
         always_on_top: false,
         rolled: false,
+        reminders: Vec::new(),
+        fired: Vec::new(),
         created_at: t,
         updated_at: t,
         deleted_at: None,
     };
     put(app, note.clone())?;
     Ok(note)
+}
+
+fn remove(app: &AppHandle, id: &str) -> Result<(), String> {
+    let path = dir(app).map_err(|e| e.to_string())?.join(format!("{id}.json"));
+    let store = app.state::<Store>();
+    let mut map = store.0.lock().unwrap();
+    if path.exists() {
+        fs::remove_file(path).map_err(|e| e.to_string())?;
+    }
+    map.remove(id);
+    Ok(())
 }
 
 pub fn restore_last(app: &AppHandle) {
@@ -156,24 +198,52 @@ pub fn list_notes(app: AppHandle) -> Vec<Note> {
 }
 
 #[tauri::command]
-pub fn save_note(app: AppHandle, mut note: Note) -> Result<(), String> {
-    note.updated_at = now();
-    put(&app, note)
+pub fn save_note(app: AppHandle, note: Note) -> Result<(), String> {
+    let id = note.id.clone();
+    update(&app, &id, move |old| {
+        let fired = std::mem::take(&mut old.fired);
+        let deleted_at = old.deleted_at;
+        *old = note;
+        old.fired = fired;
+        old.deleted_at = deleted_at;
+        old.updated_at = now();
+    })
+    .map(|_| ())
 }
 
 #[tauri::command]
 pub fn delete_note(app: AppHandle, id: String) -> Result<(), String> {
-    let mut note = get(&app, &id).ok_or("note not found")?;
-    note.deleted_at = Some(now());
-    put(&app, note)?;
+    let note = get(&app, &id).ok_or("note not found")?;
+    if note.body.trim().is_empty() {
+        windows::close(&app, &id);
+        remove(&app, &id)?;
+        let _ = app.emit("notes-changed", ());
+        return Ok(());
+    }
+    update(&app, &id, |n| n.deleted_at = Some(now()))?;
     windows::close(&app, &id);
     Ok(())
 }
 
 #[tauri::command]
 pub fn restore_note(app: AppHandle, id: String) -> Result<(), String> {
-    let mut note = get(&app, &id).ok_or("note not found")?;
-    note.deleted_at = None;
-    put(&app, note.clone())?;
+    let note = update(&app, &id, |n| n.deleted_at = None)?;
     windows::open(&app, &note).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub fn purge_note(app: AppHandle, id: String) -> Result<(), String> {
+    windows::close(&app, &id);
+    remove(&app, &id)?;
+    let _ = app.emit("notes-changed", ());
+    Ok(())
+}
+
+#[tauri::command]
+pub fn empty_trash(app: AppHandle) -> Result<(), String> {
+    for note in all(&app).into_iter().filter(|n| n.deleted_at.is_some()) {
+        remove(&app, &note.id)?;
+    }
+    let _ = app.emit("notes-changed", ());
+    Ok(())
 }

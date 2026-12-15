@@ -1,4 +1,5 @@
 mod notes;
+mod reminders;
 mod tray;
 mod windows;
 
@@ -8,21 +9,29 @@ use tauri_plugin_global_shortcut::{Code, Modifiers, ShortcutState};
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
-            windows::show_all(app);
+            windows::open_hub(app);
         }))
         .plugin(tauri_plugin_autostart::init(
             tauri_plugin_autostart::MacosLauncher::LaunchAgent,
             None,
         ))
+        .plugin(tauri_plugin_notification::init())
+        .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(
             tauri_plugin_global_shortcut::Builder::new()
-                .with_shortcuts(["ctrl+alt+n"])
-                .expect("valid shortcut")
+                .with_shortcuts(["ctrl+alt+n", "ctrl+alt+v", "ctrl+alt+f"])
+                .expect("valid shortcuts")
                 .with_handler(|app, shortcut, event| {
-                    if event.state() == ShortcutState::Pressed
-                        && shortcut.matches(Modifiers::CONTROL | Modifiers::ALT, Code::KeyN)
-                    {
+                    if event.state() != ShortcutState::Pressed {
+                        return;
+                    }
+                    let mods = Modifiers::CONTROL | Modifiers::ALT;
+                    if shortcut.matches(mods, Code::KeyN) {
                         windows::new_note_at_cursor(app);
+                    } else if shortcut.matches(mods, Code::KeyV) {
+                        windows::new_note_from_clipboard(app);
+                    } else if shortcut.matches(mods, Code::KeyF) {
+                        windows::open_hub(app);
                     }
                 })
                 .build(),
@@ -33,6 +42,7 @@ pub fn run() {
             notes::load(&handle)?;
             tray::build(&handle)?;
             windows::open_all(&handle)?;
+            reminders::start(handle);
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -41,7 +51,12 @@ pub fn run() {
             notes::save_note,
             notes::delete_note,
             notes::restore_note,
-            windows::new_note
+            notes::purge_note,
+            notes::empty_trash,
+            windows::new_note,
+            windows::focus_note,
+            tray::get_autostart,
+            tray::set_autostart
         ])
         .build(tauri::generate_context!())
         .expect("error while building Tabby")
