@@ -33,7 +33,7 @@ img { display: inline-block; vertical-align: middle; }
   animation: spin 90s linear infinite;
 }
 .wall::after { left: 58%; top: 30%; width: 34vw; height: 34vw; animation-duration: 120s; animation-direction: reverse; opacity: .7; }
-.desktop { min-height: max(600px, min(calc(100vh - 48px), 860px)); display: flex; flex-direction: column; }
+.desktop { min-height: max(560px, min(calc(100vh - 180px), 700px)); display: flex; flex-direction: column; }
 @keyframes spin { to { rotate: 1turn; } }
 
 .top { display: flex; align-items: center; justify-content: space-between; padding: 1.25rem 0; }
@@ -52,7 +52,7 @@ nav a:hover { color: #fff; }
 nav .btn.light { color: #10195a; }
 .btn.small { padding: .5rem .95rem; font-size: .9rem; border-radius: 10px; }
 
-.hero { flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 2rem 0 4rem; }
+.hero { flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 2rem 0 1.5rem; }
 .hero > * { max-width: 34rem; }
 .eyebrow { margin: 0 0 .8rem; color: #ffd57a; font-weight: 600; font-size: .9rem; letter-spacing: .04em; text-transform: uppercase; }
 h1 { margin: 0; font-size: clamp(2.3rem, 4.6vw, 3.7rem); line-height: 1.06; letter-spacing: -.025em; text-wrap: balance; }
@@ -80,7 +80,7 @@ h1 { margin: 0; font-size: clamp(2.3rem, 4.6vw, 3.7rem); line-height: 1.06; lett
 .clock b { font-weight: 500; }
 
 section { padding: 3.5rem 0; }
-main section:first-child { padding-top: 4rem; }
+main section:first-child { padding-top: 2.5rem; }
 .head { margin-bottom: 2.25rem; }
 .head .eyebrow { margin-bottom: .5rem; }
 h2 { margin: 0; font-size: clamp(1.8rem, 3.2vw, 2.5rem); line-height: 1.15; letter-spacing: -.02em; text-wrap: balance; }
