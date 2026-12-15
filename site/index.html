@@ -10,92 +10,137 @@
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<header class="top wrap">
-  <a class="brand" href="./"><img src="favicon.svg" alt="" width="28" height="28">Tabby</a>
-  <nav>
-    <a href="#features">Features</a>
-    <a href="#install">Install</a>
-    <a href="#faq">FAQ</a>
-    <a class="btn small" href="https://github.com/imsteff/tabby-notes/releases/download/v0.2.0/Tabby_0.2.0_x64-setup.exe">Download</a>
-  </nav>
-</header>
+<div class="wall" aria-hidden="true"></div>
+<section class="desktop">
+  <header class="top wrap">
+    <a class="brand" href="./"><img src="favicon.svg" alt="" width="28" height="28">Tabby</a>
+    <nav>
+      <a href="#features">Features</a>
+      <a href="#install">Install</a>
+      <a href="#faq">FAQ</a>
+      <a class="btn small light" href="https://github.com/imsteff/tabby-notes/releases/download/v0.2.0/Tabby_0.2.0_x64-setup.exe">Download</a>
+    </nav>
+  </header>
+
+  <div class="hero wrap">
+    <p class="eyebrow rise">Free for Windows 11</p>
+    <h1 class="rise">Sticky notes that tuck into the edge of your screen.</h1>
+    <p class="lead rise">Drag a note to the side and it folds into a small tab. Click the tab when you need it. Checklists, quick math and reminders in plain words, all kept on your PC.</p>
+    <div class="cta rise">
+      <a class="btn light" href="https://github.com/imsteff/tabby-notes/releases/download/v0.2.0/Tabby_0.2.0_x64-setup.exe">Download for Windows</a>
+      <span class="meta">v0.2 · 1.4 MB · Windows 11, 64-bit<br>Free · No account · Works offline</span>
+    </div>
+    <p class="psst rise"><span class="spark"></span>The notes on this page are real. Drag one to the edge of your window, or press <kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>N</kbd> to write your own.</p>
+  </div>
+
+</section>
 
 <main>
-  <section class="hero wrap">
-    <div class="copy">
-      <p class="eyebrow">Free for Windows 11</p>
-      <h1>Sticky notes that tuck into the edge of your screen.</h1>
-      <p class="lead">Drag a note to the side and it folds into a small tab. Click the tab when you need it. Checklists, quick math and reminders in plain words, all kept on your PC.</p>
-      <div class="cta">
-        <a class="btn" href="https://github.com/imsteff/tabby-notes/releases/download/v0.2.0/Tabby_0.2.0_x64-setup.exe">Download for Windows</a>
-        <span class="meta">v0.2 · 1.4 MB · Windows 11, 64-bit</span>
-      </div>
-    </div>
-
-    <div class="stage" aria-hidden="true">
-      <div class="note butter n1">
-        <div class="bar"><i class="dot"></i></div>
-        <div class="body">
-          <b>Friday</b>
-          <span class="task done">send invoice</span>
-          <span class="task">book dentist</span>
-          <span class="task">call mom <em>Fri · 3:00 PM</em></span>
-          <span class="math">450 * 1.12 = <strong>504</strong></span>
-        </div>
-      </div>
-      <div class="note lavender n2">
-        <div class="bar"><i class="dot"></i></div>
-        <div class="body">
-          <b>Ideas</b>
-          <span>Dark mode for the hub</span>
-          <span>Weekly review note</span>
-        </div>
-      </div>
-      <div class="tab sage t1"><i></i><span>3/5</span></div>
-      <div class="tab peach t2"><i></i><span>Rent</span></div>
-    </div>
-  </section>
-
   <section id="features" class="features wrap">
-    <h2>Small notes, kept out of the way</h2>
-    <div class="grid">
-      <article><h3>Docks to the edge</h3><p>Drag a note to the left or right edge and it folds into a tab. Slide the tab up or down, click to open, drag away to undock.</p></article>
-      <article><h3>Checklists</h3><p>Ctrl+Enter turns a line into a task. Enter carries the list on. A docked checklist shows how many are done.</p></article>
-      <article><h3>Quick math</h3><p>Type <code>450 * 1.12 =</code> and press Tab. The answer goes in the note, and the footer shows a live result as you type.</p></article>
-      <article><h3>Reminders in plain words</h3><p>Type <code>call mom @fri 3pm</code> or <code>@in 30m</code> and press Tab. Windows tells you when it is time and the note opens.</p></article>
-      <article><h3>One place to find everything</h3><p>Ctrl+Alt+F opens the hub: search every note, see what is coming up, and restore notes from the trash.</p></article>
-      <article><h3>Private by design</h3><p>No account and no cloud. Your notes are plain files in your own app folder, on your own PC.</p></article>
+    <div class="head reveal">
+      <p class="eyebrow">Features</p>
+      <h2>Small notes, kept out of the way</h2>
+      <p class="sub">Everything a sticky note should do, and nothing that gets in the way of your work.</p>
+    </div>
+    <div class="bento">
+      <article class="card wide reveal">
+        <div class="viz viz-dock" aria-hidden="true">
+          <div class="screen"><span class="mnote butter"><i></i><b></b><b></b><b></b></span><span class="mtab butter">3/5</span><span class="mtab sage">Rent</span></div>
+        </div>
+        <h3>Docks to the edge</h3>
+        <p>Drag a note to the left or right edge and it folds into a tab. Slide the tab up or down, click to open, drag away to undock.</p>
+      </article>
+      <article class="card reveal">
+        <div class="viz viz-check" aria-hidden="true">
+          <span class="row"><i></i>send invoice</span><span class="row"><i></i>book dentist</span><span class="row"><i></i>call mom</span>
+        </div>
+        <h3>Checklists</h3>
+        <p>Ctrl+Enter turns a line into a task. Enter carries the list on. A docked checklist shows how many are done.</p>
+      </article>
+      <article class="card reveal">
+        <div class="viz viz-math" aria-hidden="true">
+          <span class="sum">450 * 1.12 = <strong>504</strong></span><kbd>Tab</kbd>
+        </div>
+        <h3>Quick math</h3>
+        <p>Type <code>450 * 1.12 =</code> and press Tab. The answer goes in the note, and the footer shows a live result as you type.</p>
+      </article>
+      <article class="card wide reveal">
+        <div class="viz viz-remind" aria-hidden="true">
+          <span class="line">call mom <span class="at">@fri 3pm</span><span class="stamp">◷ Fri · 3:00 PM</span></span>
+          <span class="wtoast"><img src="favicon.svg" alt="" width="18" height="18"><span><b>Tabby</b>call mom · Fri 3:00 PM</span></span>
+        </div>
+        <h3>Reminders in plain words</h3>
+        <p>Type <code>call mom @fri 3pm</code> or <code>@in 30m</code> and press Tab. Windows tells you when it is time and the note opens.</p>
+      </article>
+      <article class="card wide reveal">
+        <div class="viz viz-hub" aria-hidden="true">
+          <span class="search"><svg viewBox="0 0 24 24" width="14" height="14"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="m16 16 4.5 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span class="typed">dentist</span></span>
+          <span class="hit butter">Friday<small>book dentist</small></span><span class="hit lavender">Ideas<small>Weekly review note</small></span>
+        </div>
+        <h3>One place to find everything</h3>
+        <p>Ctrl+Alt+F opens the hub: search every note, see what is coming up, and restore notes from the trash.</p>
+      </article>
+      <article class="card reveal">
+        <div class="viz viz-lock" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="40" height="40"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="15.5" r="1.4" fill="currentColor"/></svg>
+        </div>
+        <h3>Private by design</h3>
+        <p>No account and no cloud. Your notes are plain files in your own app folder, on your own PC.</p>
+      </article>
     </div>
   </section>
 
-  <section class="keys wrap">
-    <h2>Keyboard first</h2>
-    <ul>
-      <li><kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>N</kbd><span>New note where your mouse is</span></li>
-      <li><kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>V</kbd><span>New note from what you copied</span></li>
-      <li><kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>F</kbd><span>Search all notes</span></li>
-      <li><kbd>Ctrl</kbd><kbd>Enter</kbd><span>Turn a line into a task</span></li>
-      <li><kbd>Tab</kbd><span>Solve the math or set the reminder</span></li>
-    </ul>
+  <section class="keys wrap panel reveal">
+    <div class="split">
+      <div class="head">
+        <p class="eyebrow">Shortcuts</p>
+        <h2>Keyboard first</h2>
+        <p class="sub">These work in Tabby anywhere in Windows. <span class="nw"><kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>N</kbd></span>, <span class="nw"><kbd>Ctrl</kbd><kbd>Enter</kbd></span> and <kbd>Tab</kbd> also work right here on this page.</p>
+      </div>
+      <ul>
+        <li><span class="combo"><kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>N</kbd></span><span>New note where your mouse is</span></li>
+        <li><span class="combo"><kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>V</kbd></span><span>New note from what you copied</span></li>
+        <li><span class="combo"><kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>F</kbd></span><span>Search all notes</span></li>
+        <li><span class="combo"><kbd>Ctrl</kbd><kbd>Enter</kbd></span><span>Turn a line into a task</span></li>
+        <li><span class="combo"><kbd>Tab</kbd></span><span>Solve the math or set the reminder</span></li>
+      </ul>
+    </div>
   </section>
 
   <section id="install" class="install wrap">
-    <h2>Install in a minute</h2>
-    <ol>
-      <li><b>Download</b> the installer and open it.</li>
-      <li><b>If Windows shows "Windows protected your PC"</b>, click <i>More info</i>, then <i>Run anyway</i>. Tabby is new and not yet code-signed, so Windows does not know it yet.</li>
-      <li><b>Click Install.</b> Tabby starts in the system tray, next to the clock.</li>
+    <div class="head reveal">
+      <p class="eyebrow">Install</p>
+      <h2>Install in a minute</h2>
+    </div>
+    <ol class="steps">
+      <li class="card reveal"><span class="num">1</span><b>Download</b><p>Get the installer and open it.</p><a class="btn small light" href="https://github.com/imsteff/tabby-notes/releases/download/v0.2.0/Tabby_0.2.0_x64-setup.exe">Download Tabby</a></li>
+      <li class="card reveal"><span class="num">2</span><b>If Windows warns you</b><p>On "Windows protected your PC", click <i>More info</i>, then <i>Run anyway</i>. Tabby is new and not yet code-signed, so Windows does not know it yet.</p></li>
+      <li class="card reveal"><span class="num">3</span><b>Click Install</b><p>Tabby starts in the system tray, next to the clock.</p></li>
     </ol>
-    <a class="btn" href="https://github.com/imsteff/tabby-notes/releases/download/v0.2.0/Tabby_0.2.0_x64-setup.exe">Download Tabby</a>
   </section>
 
   <section id="faq" class="faq wrap">
-    <h2>Questions</h2>
-    <details><summary>Is Tabby free?</summary><p>Yes. Everything on this page is free.</p></details>
-    <details><summary>Where are my notes kept?</summary><p>On your PC only, as plain files in <code>%APPDATA%\app.tabby.notes\notes</code>. Nothing is sent anywhere.</p></details>
-    <details><summary>Why does Windows warn me when I install it?</summary><p>Windows SmartScreen warns about new apps that are not code-signed yet. Click <i>More info</i> and <i>Run anyway</i>. If Smart App Control is turned on, Windows blocks unsigned apps, and Tabby will not install until it is signed.</p></details>
-    <details><summary>How do I update?</summary><p>Download the new installer and run it. It installs over the old version and keeps your notes.</p></details>
-    <details><summary>How do I uninstall?</summary><p>Settings, Apps, Installed apps, Tabby, Uninstall.</p></details>
+    <div class="split">
+      <div class="head reveal">
+        <p class="eyebrow">FAQ</p>
+        <h2>Questions</h2>
+        <p class="sub">Something else? Open an issue on <a href="https://github.com/imsteff/tabby-notes/issues">GitHub</a>.</p>
+      </div>
+      <div class="qs panel reveal">
+        <details><summary>Is Tabby free?</summary><p>Yes. Everything on this page is free.</p></details>
+        <details><summary>Where are my notes kept?</summary><p>On your PC only, as plain files in <code>%APPDATA%\app.tabby.notes\notes</code>. Nothing is sent anywhere.</p></details>
+        <details><summary>Why does Windows warn me when I install it?</summary><p>Windows SmartScreen warns about new apps that are not code-signed yet. Click <i>More info</i> and <i>Run anyway</i>. If Smart App Control is turned on, Windows blocks unsigned apps, and Tabby will not install until it is signed.</p></details>
+        <details><summary>How do I update?</summary><p>Download the new installer and run it. It installs over the old version and keeps your notes.</p></details>
+        <details><summary>How do I uninstall?</summary><p>Settings, Apps, Installed apps, Tabby, Uninstall.</p></details>
+      </div>
+    </div>
+  </section>
+
+  <section class="final wrap reveal">
+    <img src="favicon.svg" alt="" width="56" height="56">
+    <h2>Give your small notes a home.</h2>
+    <p>Free for Windows 11. No account, nothing in the cloud.</p>
+    <a class="btn light" href="https://github.com/imsteff/tabby-notes/releases/download/v0.2.0/Tabby_0.2.0_x64-setup.exe">Download for Windows</a>
   </section>
 </main>
 
@@ -103,5 +148,56 @@
   <span><img src="favicon.svg" alt="" width="18" height="18"> Tabby</span>
   <span>Made by <a href="https://github.com/imsteff">imsteff</a> · <a href="https://github.com/imsteff/tabby-notes">GitHub</a></span>
 </footer>
+
+<div class="taskbar" aria-hidden="true">
+  <div class="apps"><i></i><i></i><i></i><img class="running" src="favicon.svg" alt="" width="22" height="22"><i></i></div>
+  <div class="tray">
+    <button class="tray-tabby" type="button" title="New note" tabindex="-1"><img src="favicon.svg" alt="" width="16" height="16"></button>
+    <span class="clock"><b></b><small></small></span>
+  </div>
+</div>
+<div class="layer pending" aria-hidden="true">
+  <div class="note butter" id="n1">
+    <div class="bar"><i class="dot"></i></div>
+    <div class="body">
+      <b>Friday</b>
+      <span class="task done">send invoice</span>
+      <span class="task">book dentist</span>
+      <span class="task">call mom <em>Fri · 3:00 PM</em></span>
+      <span class="math"><span class="expr">450 * 1.12 = </span><strong>504</strong></span>
+    </div>
+  </div>
+  <div class="note lavender" id="n2">
+    <div class="bar"><i class="dot"></i></div>
+    <div class="body">
+      <b>Ideas</b>
+      <span>Dark mode for the hub</span>
+      <span>Weekly review note</span>
+    </div>
+  </div>
+  <div class="note sage" id="n3">
+    <div class="bar"><i class="dot"></i></div>
+    <div class="body">
+      <b>Packing</b>
+      <span class="task done">passport</span>
+      <span class="task done">charger</span>
+      <span class="task done">sunscreen</span>
+      <span class="task">swimsuit</span>
+      <span class="task">snacks</span>
+    </div>
+  </div>
+  <div class="note peach" id="n4">
+    <div class="bar"><i class="dot"></i></div>
+    <div class="body">
+      <b>Rent</b>
+      <span>Due on the 1st</span>
+      <span>Ask about the lease</span>
+    </div>
+  </div>
+  <svg class="cursor" viewBox="0 0 24 24" width="26" height="26"><path d="M4 2.5v17.2l4.6-4.4 2.9 6.6 3-1.3-2.9-6.5h6.3z" fill="#fff" stroke="#111" stroke-width="1.4" stroke-linejoin="round"/></svg>
+  <span class="key">Tab</span>
+</div>
+<div class="toast" role="status"></div>
+<script src="app.js" defer></script>
 </body>
 </html>

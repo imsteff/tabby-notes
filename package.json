@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
-    "tauri": "tauri"
+    "tauri": "tauri",
+    "site": "rolldown site/src/main.ts --file site/app.js --minify"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.13.0",
