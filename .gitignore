@@ -31,3 +31,4 @@ src-tauri/gen/schemas
 
 .vercel
 .env*
+docs/
