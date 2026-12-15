@@ -111,6 +111,7 @@ button {
   padding: 0 6px;
   background: var(--bar);
   user-select: none;
+  cursor: move;
   flex: none;
 }
 .title {

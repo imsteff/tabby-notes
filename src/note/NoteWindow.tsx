@@ -565,7 +565,7 @@ export default function NoteWindow({ id }: { id: string }) {
           </span>
         )}
         {list.length === 0 && next === null && !pending && live === null && (
-          <span className="hint">Tab solves 12*3= and sets @fri 3pm</span>
+          <span className="hint">Tip: type 12*3= or lunch @fri 1pm, then press Tab</span>
         )}
         <span className="spacer" />
         {pending ? (
