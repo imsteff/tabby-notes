@@ -38,7 +38,6 @@ fn tick(app: &AppHandle) {
             .title("Tabby reminder")
             .body(title)
             .show();
-        let handle = app.clone();
-        let _ = app.run_on_main_thread(move || windows::reveal(&handle, &id));
+        windows::reveal(&app, &id);
     }
 }

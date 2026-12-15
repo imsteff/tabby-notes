@@ -183,7 +183,9 @@ pub fn restore_last(app: &AppHandle) {
         .filter(|n| n.deleted_at.is_some())
         .max_by_key(|n| n.deleted_at);
     if let Some(note) = last {
-        let _ = restore_note(app.clone(), note.id);
+        if let Ok(note) = update(app, &note.id, |n| n.deleted_at = None) {
+            let _ = windows::open(app, &note);
+        }
     }
 }
 
@@ -212,7 +214,7 @@ pub fn save_note(app: AppHandle, note: Note) -> Result<(), String> {
 }
 
 #[tauri::command]
-pub fn delete_note(app: AppHandle, id: String) -> Result<(), String> {
+pub async fn delete_note(app: AppHandle, id: String) -> Result<(), String> {
     let note = get(&app, &id).ok_or("note not found")?;
     if note.body.trim().is_empty() {
         windows::close(&app, &id);
@@ -226,13 +228,13 @@ pub fn delete_note(app: AppHandle, id: String) -> Result<(), String> {
 }
 
 #[tauri::command]
-pub fn restore_note(app: AppHandle, id: String) -> Result<(), String> {
+pub async fn restore_note(app: AppHandle, id: String) -> Result<(), String> {
     let note = update(&app, &id, |n| n.deleted_at = None)?;
     windows::open(&app, &note).map_err(|e| e.to_string())
 }
 
 #[tauri::command]
-pub fn purge_note(app: AppHandle, id: String) -> Result<(), String> {
+pub async fn purge_note(app: AppHandle, id: String) -> Result<(), String> {
     windows::close(&app, &id);
     remove(&app, &id)?;
     let _ = app.emit("notes-changed", ());

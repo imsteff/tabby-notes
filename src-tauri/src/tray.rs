@@ -41,12 +41,12 @@ pub fn build(app: &AppHandle) -> tauri::Result<()> {
         .menu(&menu)
         .show_menu_on_left_click(false)
         .on_menu_event(|app, event| match event.id().as_ref() {
-            "hub" => windows::open_hub(app),
-            "new" => windows::new_note_at_cursor(app),
-            "clip" => windows::new_note_from_clipboard(app),
+            "hub" => windows::later(app, windows::open_hub),
+            "new" => windows::later(app, windows::new_note_at_cursor),
+            "clip" => windows::later(app, windows::new_note_from_clipboard),
             "show" => windows::show_all(app),
             "hide" => windows::hide_all(app),
-            "restore" => notes::restore_last(app),
+            "restore" => windows::later(app, notes::restore_last),
             "autostart" => {
                 let on = !app.autolaunch().is_enabled().unwrap_or(false);
                 let _ = set_autostart(app.clone(), on);
@@ -61,7 +61,7 @@ pub fn build(app: &AppHandle) -> tauri::Result<()> {
                 ..
             } = event
             {
-                windows::open_hub(tray.app_handle());
+                windows::later(tray.app_handle(), windows::open_hub);
             }
         })
         .build(app)?;

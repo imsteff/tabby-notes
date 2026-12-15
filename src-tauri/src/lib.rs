@@ -9,7 +9,7 @@ use tauri_plugin_global_shortcut::{Code, Modifiers, ShortcutState};
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
-            windows::open_hub(app);
+            windows::later(app, windows::open_hub);
         }))
         .plugin(tauri_plugin_autostart::init(
             tauri_plugin_autostart::MacosLauncher::LaunchAgent,
@@ -27,11 +27,11 @@ pub fn run() {
                     }
                     let mods = Modifiers::CONTROL | Modifiers::ALT;
                     if shortcut.matches(mods, Code::KeyN) {
-                        windows::new_note_at_cursor(app);
+                        windows::later(app, windows::new_note_at_cursor);
                     } else if shortcut.matches(mods, Code::KeyV) {
-                        windows::new_note_from_clipboard(app);
+                        windows::later(app, windows::new_note_from_clipboard);
                     } else if shortcut.matches(mods, Code::KeyF) {
-                        windows::open_hub(app);
+                        windows::later(app, windows::open_hub);
                     }
                 })
                 .build(),

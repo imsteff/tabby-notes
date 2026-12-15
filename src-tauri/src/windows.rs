@@ -5,6 +5,12 @@ use crate::notes::{self, Note};
 
 const WELCOME: &str = "Welcome to Tabby\n[ ] Drag me to the left or right edge of your screen\n[ ] Press Ctrl+Enter to turn a line into a task\n[ ] Type 450 * 1.12 = and press Tab\n[ ] Type stretch @in 30m and press Tab\n\nCtrl+Alt+N new note where your mouse is\nCtrl+Alt+V new note from what you copied\nCtrl+Alt+F search all notes\nDouble-click the title bar to roll me up.";
 
+// Building a window from the main thread deadlocks on Windows.
+pub fn later(app: &AppHandle, f: impl FnOnce(&AppHandle) + Send + 'static) {
+    let app = app.clone();
+    tauri::async_runtime::spawn_blocking(move || f(&app));
+}
+
 fn label(id: &str) -> String {
     format!("note-{id}")
 }
@@ -163,7 +169,7 @@ pub fn new_note_from_clipboard(app: &AppHandle) {
 }
 
 #[tauri::command]
-pub fn new_note(app: AppHandle, x: Option<i32>, y: Option<i32>) -> Result<Note, String> {
+pub async fn new_note(app: AppHandle, x: Option<i32>, y: Option<i32>) -> Result<Note, String> {
     let (x, y) = match (x, y) {
         (Some(x), Some(y)) => (x, y),
         _ => cursor(&app),
@@ -172,6 +178,6 @@ pub fn new_note(app: AppHandle, x: Option<i32>, y: Option<i32>) -> Result<Note, 
 }
 
 #[tauri::command]
-pub fn focus_note(app: AppHandle, id: String) {
+pub async fn focus_note(app: AppHandle, id: String) {
     reveal(&app, &id);
 }
