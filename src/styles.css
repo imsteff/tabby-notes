@@ -1,0 +1,360 @@
+:root {
+  font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  height: 100%;
+  background: transparent;
+  overflow: hidden;
+}
+
+[data-color="butter"] {
+  --bg: #fff4c2;
+  --bar: #fbe48a;
+  --text: #3b3410;
+  --accent: #b4860b;
+}
+[data-color="blush"] {
+  --bg: #ffe1e6;
+  --bar: #ffc2cc;
+  --text: #4a1f28;
+  --accent: #c2456a;
+}
+[data-color="sage"] {
+  --bg: #dff1e3;
+  --bar: #bfe3c8;
+  --text: #1e3a27;
+  --accent: #2f8f57;
+}
+[data-color="mist"] {
+  --bg: #e2eefb;
+  --bar: #c3dcf6;
+  --text: #1a2f47;
+  --accent: #2e6fb7;
+}
+[data-color="lavender"] {
+  --bg: #ece3fb;
+  --bar: #d7c7f5;
+  --text: #2e2048;
+  --accent: #6e48b8;
+}
+[data-color="midnight"] {
+  --bg: #22252e;
+  --bar: #2c3039;
+  --text: #e8e9ee;
+  --accent: #8fb3ff;
+}
+
+.note {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid color-mix(in srgb, var(--text) 12%, transparent);
+  overflow: hidden;
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 32px;
+  padding: 0 6px;
+  background: var(--bar);
+  user-select: none;
+  flex: none;
+}
+
+.spacer {
+  flex: 1;
+  align-self: stretch;
+}
+
+.icon {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: color-mix(in srgb, var(--text) 70%, transparent);
+  cursor: default;
+}
+.icon:hover {
+  background: color-mix(in srgb, var(--text) 10%, transparent);
+  color: var(--text);
+}
+.icon.on {
+  color: var(--accent);
+}
+
+.dot::before {
+  content: "";
+  display: block;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, white 45%, transparent);
+}
+
+.colors {
+  position: absolute;
+  top: 34px;
+  left: 8px;
+  z-index: 3;
+  display: flex;
+  gap: 6px;
+  padding: 6px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--bar) 92%, white);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
+}
+.swatch {
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  background: var(--bar);
+  cursor: default;
+}
+.swatch:hover {
+  transform: scale(1.1);
+}
+.swatch.sel {
+  border-color: var(--accent);
+}
+
+.editor {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+.editor textarea,
+.mirror {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 10px 12px 8px;
+  border: 0;
+  font: inherit;
+  line-height: inherit;
+  letter-spacing: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  word-break: break-word;
+  background: transparent;
+  tab-size: 4;
+}
+.editor textarea {
+  width: 100%;
+  height: 100%;
+  resize: none;
+  outline: none;
+  color: transparent;
+  caret-color: var(--text);
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.editor textarea::-webkit-scrollbar {
+  display: none;
+}
+.editor textarea::placeholder {
+  color: color-mix(in srgb, var(--text) 40%, transparent);
+}
+.editor textarea::selection {
+  background: color-mix(in srgb, var(--accent) 28%, transparent);
+  color: transparent;
+}
+.mirror {
+  overflow: hidden;
+  pointer-events: none;
+  color: var(--text);
+}
+.mirror .mark {
+  color: var(--accent);
+  font-weight: 600;
+}
+.mirror .done {
+  text-decoration: line-through;
+  text-decoration-color: color-mix(in srgb, var(--text) 50%, transparent);
+  color: color-mix(in srgb, var(--text) 55%, transparent);
+}
+.mirror .result {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.foot {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 8px;
+  flex: none;
+  user-select: none;
+  color: color-mix(in srgb, var(--text) 55%, transparent);
+  font-size: 12px;
+}
+.hint {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 20px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  cursor: default;
+}
+.chip:hover,
+.chip.on {
+  background: color-mix(in srgb, var(--text) 15%, transparent);
+}
+.chip.result {
+  color: var(--accent);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.tasks {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 30px;
+  z-index: 3;
+  max-height: 60%;
+  overflow-y: auto;
+  padding: 6px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--bar) 92%, white);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
+  user-select: none;
+}
+.tasks label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 6px;
+  border-radius: 6px;
+  font-size: 13px;
+}
+.tasks label:hover {
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+}
+.tasks input {
+  margin: 0;
+  accent-color: var(--accent);
+}
+.tasks .done {
+  text-decoration: line-through;
+  opacity: 0.55;
+}
+.tasks .clear {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  padding: 4px;
+  border: 0;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+}
+.tasks .clear:hover {
+  background: color-mix(in srgb, var(--text) 15%, transparent);
+}
+
+.rolled .editor,
+.rolled .foot {
+  display: none;
+}
+
+.tab {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--bar);
+  color: var(--text);
+  border: 1px solid color-mix(in srgb, var(--text) 12%, transparent);
+  user-select: none;
+  overflow: hidden;
+}
+.tab-left {
+  border-left: 0;
+  border-radius: 0 12px 12px 0;
+}
+.tab-right {
+  border-right: 0;
+  border-radius: 12px 0 0 12px;
+}
+.tab-grip {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 3px;
+  height: 16px;
+  flex: none;
+  cursor: grab;
+}
+.tab-grip i {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--text) 35%, transparent);
+  pointer-events: none;
+}
+.tab-face {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: var(--bg);
+  color: var(--accent);
+  font: inherit;
+  font-weight: 700;
+  cursor: default;
+}
+.tab-left .tab-face {
+  border-radius: 0 10px 10px 0;
+  margin: 0 4px 4px 0;
+}
+.tab-right .tab-face {
+  border-radius: 10px 0 0 10px;
+  margin: 0 0 4px 4px;
+}
+.tab-face:hover {
+  filter: brightness(0.97);
+}
+.tab-count {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.tab-initial {
+  font-size: 18px;
+}
