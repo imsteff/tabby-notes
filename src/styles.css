@@ -183,9 +183,63 @@ button {
   top: 38px;
   left: 6px;
   display: grid;
-  grid-template-columns: repeat(4, 22px);
-  gap: 8px;
+  grid-template-columns: repeat(6, 24px);
+  gap: 6px;
+  max-height: calc(100vh - 46px);
+  overflow-y: auto;
+  scrollbar-width: none;
   padding: 10px;
+}
+.colors .swatch {
+  margin: 1px;
+}
+.pop-label {
+  grid-column: 1 / -1;
+  margin-top: 4px;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  opacity: 0.55;
+}
+.emo {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  font-size: 15px;
+  line-height: 24px;
+  transition: transform 0.12s, background 0.12s;
+}
+.emo:hover {
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+  transform: scale(1.12);
+}
+.emo.sel {
+  background: color-mix(in srgb, var(--accent) 20%, transparent);
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+.emo.none {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--accent);
+}
+.emo-own {
+  grid-column: 1 / -1;
+  height: 26px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 7px;
+  outline: 0;
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+}
+.emo-own:focus {
+  box-shadow: inset 0 0 0 1.5px var(--accent);
 }
 .swatch {
   width: 22px;
@@ -429,7 +483,7 @@ button.chip:hover,
   display: flex;
   flex-direction: column;
   height: 100%;
-  background: var(--bar);
+  background: linear-gradient(180deg, var(--bar), color-mix(in srgb, var(--bar) 82%, var(--accent)));
   color: var(--text);
   user-select: none;
   overflow: hidden;
@@ -452,18 +506,29 @@ button.chip:hover,
 .tab-face {
   position: relative;
   flex: 1;
-  display: grid;
-  place-items: center;
-  margin: 0 4px 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  margin: 0;
+  padding-bottom: 6px;
   border: 0;
-  border-radius: 8px;
-  background: var(--bg);
+  background: transparent;
   color: var(--accent);
   font-weight: 700;
-  transition: filter 0.12s;
+  transition: transform 0.15s;
 }
 .tab-face:hover {
-  filter: brightness(0.96);
+  transform: scale(1.08);
+}
+.tab-emoji {
+  font-size: 24px;
+  line-height: 1;
+}
+.tab-count.small {
+  font-size: 9.5px;
+  opacity: 0.8;
 }
 .tab-count {
   font-size: 12px;
@@ -471,6 +536,21 @@ button.chip:hover,
 }
 .tab-initial {
   font-size: 18px;
+}
+.tab-words {
+  display: -webkit-box;
+  max-width: 48px;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 9.5px;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.tab-words.tight {
+  font-size: 8px;
 }
 .tab-bell {
   position: absolute;

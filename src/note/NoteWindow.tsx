@@ -18,6 +18,8 @@ import {
 } from "@tauri-apps/api/window";
 import {
   COLORS,
+  EMOJIS,
+  firstEmoji,
   deleteNote,
   getNote,
   newNote,
@@ -449,7 +451,7 @@ export default function NoteWindow({ id }: { id: string }) {
   if (!note) return null;
 
   if (note.docked) {
-    const initial = titleOf(note.body).charAt(0);
+    const title = titleOf(note.body);
     return (
       <div className={`tab tab-${note.docked}`} data-color={note.color}>
         <div className="tab-grip" data-tauri-drag-region title="Drag to move">
@@ -457,13 +459,24 @@ export default function NoteWindow({ id }: { id: string }) {
           <i />
           <i />
         </div>
-        <button className="tab-face" onClick={undock} title={titleOf(note.body)}>
-          {list.length > 0 ? (
+        <button className={`tab-face${note.emoji ? " has-emoji" : ""}`} onClick={undock} title={title}>
+          {note.emoji ? (
+            <>
+              <span className="tab-emoji">{note.emoji}</span>
+              {list.length > 0 && (
+                <span className="tab-count small">
+                  {done}/{list.length}
+                </span>
+              )}
+            </>
+          ) : list.length > 0 ? (
             <span className="tab-count">
               {done}/{list.length}
             </span>
+          ) : note.body.trim() ? (
+            <span className={`tab-words${title.split(/\s+/).some((w) => w.length > 7) ? " tight" : ""}`}>{title}</span>
           ) : (
-            <span className="tab-initial">{note.body.trim() ? initial.toUpperCase() : "+"}</span>
+            <span className="tab-initial">+</span>
           )}
           {next !== null && <span className="tab-bell">{BellIcon}</span>}
         </button>
@@ -513,6 +526,34 @@ export default function NoteWindow({ id }: { id: string }) {
               }}
             />
           ))}
+          <div className="pop-label">Tab icon</div>
+          <button
+            className={`emo none${note.emoji ? "" : " sel"}`}
+            title="First letter"
+            aria-label="First letter"
+            onClick={() => commit({ emoji: "" })}
+          >
+            Aa
+          </button>
+          {EMOJIS.map((e) => (
+            <button
+              key={e}
+              className={`emo${note.emoji === e ? " sel" : ""}`}
+              aria-label={e}
+              onClick={() => commit({ emoji: e })}
+            >
+              {e}
+            </button>
+          ))}
+          <input
+            className="emo-own"
+            placeholder="Or type one (Win + .)"
+            value=""
+            onChange={(ev) => {
+              const e = firstEmoji(ev.target.value);
+              if (e) commit({ emoji: e });
+            }}
+          />
         </div>
       )}
       {panel === "trash" && (

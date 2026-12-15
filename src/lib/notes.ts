@@ -7,6 +7,7 @@ export interface Note {
   body: string;
   color: string;
   theme: string;
+  emoji: string;
   x: number;
   y: number;
   w: number;
@@ -23,6 +24,14 @@ export interface Note {
 }
 
 export const COLORS = ["butter", "peach", "blush", "lavender", "mist", "sage", "graphite", "midnight"] as const;
+
+export const EMOJIS = ["😊", "🐱", "⭐", "❤️", "🔥", "✅", "📌", "💡", "📚", "💼", "🛒", "💰", "🏠", "✈️", "🎵", "☕", "🌱"];
+
+export function firstEmoji(text: string): string {
+  const seg = new Intl.Segmenter(undefined, { granularity: "grapheme" });
+  for (const { segment } of seg.segment(text)) if (/\p{Extended_Pictographic}/u.test(segment)) return segment;
+  return "";
+}
 
 export function titleOf(body: string): string {
   const line = body

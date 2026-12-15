@@ -18,6 +18,8 @@ pub struct Note {
     pub color: String,
     #[serde(default = "default_theme")]
     pub theme: String,
+    #[serde(default)]
+    pub emoji: String,
     pub x: i32,
     pub y: i32,
     pub w: u32,
@@ -148,6 +150,7 @@ pub fn create(app: &AppHandle, body: &str, x: i32, y: i32, w: u32, h: u32) -> Re
         body: body.into(),
         color: default_color(),
         theme: default_theme(),
+        emoji: String::new(),
         x,
         y,
         w,
