@@ -70,8 +70,6 @@ h1 { margin: 0; font-size: clamp(2.3rem, 4.6vw, 3.7rem); line-height: 1.06; lett
 }
 .apps { display: flex; align-items: center; gap: .55rem; }
 .apps i { width: 26px; height: 26px; border-radius: 7px; background: linear-gradient(135deg, rgba(255, 255, 255, .55), rgba(255, 255, 255, .15)); }
-.apps i:nth-child(2) { background: linear-gradient(135deg, #7cc4ff, #2a6cf0); }
-.apps i:nth-child(3) { background: linear-gradient(135deg, #ffd27a, #f08a2a); }
 .apps .running { padding: 2px; border-radius: 7px; box-shadow: 0 6px 0 -4px #ffd57a; }
 .tray { position: absolute; right: 1rem; display: flex; align-items: center; gap: .9rem; font-size: .75rem; }
 .tray-tabby { display: grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: 6px; background: none; cursor: pointer; }
